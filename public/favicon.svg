@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Tiltwell">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#14210f"/>
+      <stop offset="1" stop-color="#080b07"/>
+    </linearGradient>
+    <radialGradient id="bub" cx="0.4" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#b6f79f"/>
+      <stop offset="1" stop-color="#6fe257"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- vial -->
+  <rect x="10" y="26" width="44" height="16" rx="8" fill="#0c110b" stroke="#2a3a24" stroke-width="1.5"/>
+  <!-- graduation lines marking the level window -->
+  <line x1="28" y1="24.5" x2="28" y2="43.5" stroke="#3c5233" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="36" y1="24.5" x2="36" y2="43.5" stroke="#3c5233" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- centred bubble -->
+  <circle cx="32" cy="34" r="6.4" fill="url(#bub)" stroke="#a9f090" stroke-width="1.2"/>
+</svg>
