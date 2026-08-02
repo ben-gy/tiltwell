@@ -19,10 +19,17 @@ export function formatSignedDeg(deg: number): string {
   return deg > 0 ? `+${s}°` : `${s}°`;
 }
 
+/**
+ * The grade above which a tan-derived number is a blow-up towards vertical, not
+ * a measurement. Keeps the string short enough for a fixed-width readout.
+ */
+const GRADE_LIMIT = 100000;
+
 /** Percent grade, sensibly rounded. */
 export function formatGrade(pct: number): string {
   if (!Number.isFinite(pct)) return '—';
   const a = Math.abs(pct);
+  if (a >= GRADE_LIMIT) return '—';
   if (a < 10) return `${pct.toFixed(1)} %`;
   return `${Math.round(pct)} %`;
 }

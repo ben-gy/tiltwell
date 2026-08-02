@@ -11,6 +11,8 @@ import {
   degToRunRatio,
   ratioLabel,
   rampVerdict,
+  isConvertible,
+  MAX_CONV_DEG,
 } from '../src/convert';
 
 describe('grade', () => {
@@ -63,6 +65,34 @@ describe('ratio', () => {
   });
   it('45° → 1:1', () => {
     expect(ratioLabel(45)).toBe('1:1.0');
+  });
+});
+
+describe('near-vertical conversions', () => {
+  it('converts up to the limit and no further', () => {
+    expect(isConvertible(0)).toBe(true);
+    expect(isConvertible(-45)).toBe(true);
+    expect(isConvertible(MAX_CONV_DEG)).toBe(true);
+    expect(isConvertible(MAX_CONV_DEG + 0.1)).toBe(false);
+    expect(isConvertible(NaN)).toBe(false);
+  });
+  it('shallow slopes are unaffected', () => {
+    expect(roofPitchLabel(30)).toBe('7:12');
+    expect(ratioLabel(30)).toBe('1:1.7');
+  });
+  it('never emits a label longer than a conversion tile can hold', () => {
+    // tan diverges towards 90°, so an unbounded label wraps or overflows its
+    // fixed-width tile and shoves everything below it down the page. Sweep the
+    // whole range the sensor can produce, not just the round numbers.
+    for (let deg = 0; deg <= 90.0001; deg += 0.001) {
+      expect(roofPitchLabel(deg).length).toBeLessThanOrEqual(8);
+      expect(ratioLabel(deg).length).toBeLessThanOrEqual(8);
+    }
+  });
+  it('a hair off plumb reads the same as plumb', () => {
+    // A sensor jitter of 0.02° must not change the rendered width at all.
+    expect(roofPitchLabel(89.98)).toBe(roofPitchLabel(90));
+    expect(ratioLabel(89.98)).toBe(ratioLabel(90));
   });
 });
 

@@ -46,3 +46,26 @@ describe('touch handling', () => {
     expect(viewport).not.toMatch(/user-scalable|maximum-scale/);
   });
 });
+
+describe('live readout layout', () => {
+  // The readout is redrawn 30 times a second, so anything whose size follows the
+  // value re-lays out the page several times a second under the user's finger.
+  // Every live element has to reserve its space instead.
+  it('keeps a conversion value on a single line', () => {
+    expect(declared('.conv-val', 'white-space')).toBe('nowrap');
+    expect(declared('.conv-val', 'overflow')).toBe('hidden');
+  });
+
+  it('stops a long value widening its column and re-wrapping the tile', () => {
+    expect(declared('.conv-strip', 'grid-template-columns')).toBe('repeat(3, minmax(0, 1fr))');
+  });
+
+  it('reserves room for the tallest ramp verdict on a phone', () => {
+    expect(declared('.ramp-verdict', 'min-height')).toBe('4.65em');
+  });
+
+  it('reserves the widest headline reading', () => {
+    expect(declared('.readout-main', 'min-width')).toBe('5ch');
+    expect(declared('.readout-main', 'font-variant-numeric')).toBe('tabular-nums');
+  });
+});
