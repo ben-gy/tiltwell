@@ -48,8 +48,15 @@
   display: none !important;
 }
 
+/* A measuring instrument gets tapped constantly, so double-tap-to-zoom (and the
+   ~300ms click delay that comes with it) must be off. iOS has ignored the
+   viewport `user-scalable`/`maximum-scale` lock since iOS 10, so `touch-action`
+   is the only lever that works — and it is set on both html and body because
+   the effective value is the intersection down the ancestor chain. Deliberately
+   `manipulation`, not `none`: pinch zoom stays available. */
 html {
   -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
 }
 
 body {
@@ -61,6 +68,7 @@ body {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
+  touch-action: manipulation;
 }
 
 #app {
