@@ -39,7 +39,8 @@ uploaded.
 4. **Convert.** The angle is shown live as degrees, percent grade, roof pitch
    (rise-in-12) and a 1:n ratio, with an accessibility-ramp reference.
 5. **Keep it.** Press Capture to save a labelled reading. Export the set as a CSV
-   and a report-card PNG. The Photo protractor exports an annotated PNG.
+   and a report-card PNG. The Photo protractor exports the annotated photo as a
+   PNG or a one-page PDF, or hands it straight to the OS share sheet.
 
 ## browser APIs used
 
@@ -50,7 +51,8 @@ uploaded.
 - **Canvas 2D + devicePixelRatio** — bubble level, angle dial, photo protractor, report card.
 - **Pointer Events** — dropping points on the photo protractor.
 - **File System Access / `<a download>`** — save the CSV, report and annotated photo.
-- **Web Share API (level 2)** + **Clipboard API** — share/copy the report card.
+- **Web Share API (level 2)** + **Clipboard API** — share/copy the report card or
+  the annotated photo (the only route to the Photos app on iOS).
 - **Screen Wake Lock API** — keep the screen awake while measuring.
 - **Service Worker** (vite-plugin-pwa) — installable, fully offline.
 
