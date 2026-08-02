@@ -133,8 +133,9 @@ export function renderApp(root: HTMLElement): AppRefs {
           <button type="button" class="btn btn-small btn-quiet" id="reset-cal-btn" hidden>Reset zero</button>
         </div>
         <p class="controls-note" id="controls-note">
-          Lay the phone flat on a surface and press start to check it is
-          <span data-term="level">level</span>. Switch to <strong>Angle</strong> to measure a slope or
+          Lay the phone flat on a surface to check it is <span data-term="level">level</span>, or stand it
+          upright against a wall or door frame to check it is plumb. Use <strong>Calibrate</strong> to zero
+          it against whatever you are checking. Switch to <strong>Angle</strong> to measure a slope or
           <span data-term="roof pitch">roof pitch</span>.
         </p>
       </section>

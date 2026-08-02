@@ -41,7 +41,9 @@ import type { Measurement, MeasureMode } from './types';
 import { toCsv } from './csv';
 
 const TOL = 0.4; // degrees within which a surface reads "level"
-const CAL_KEY = 'tiltwell.cal';
+// v2: tiltX/tiltY changed meaning when the near-vertical singularity was fixed,
+// so a zero stored by an older build would be subtracted from a different frame.
+const CAL_KEY = 'tiltwell.cal.v2';
 const MODE_KEY = 'tiltwell.mode';
 
 const root = document.getElementById('app')!;
@@ -100,7 +102,7 @@ function setMode(next: MeasureMode): void {
   if (sensorMode) {
     refs.controlsNote.innerHTML =
       next === 'level'
-        ? 'Lay the phone flat on a surface and press start to check it is level. Use <strong>Calibrate</strong> to zero it against a reference.'
+        ? 'Lay the phone flat on a surface — or stand it upright against a wall or door frame — and press start. Use <strong>Calibrate</strong> to zero it against whatever you are checking, then the reading is how far off that reference you are.'
         : 'Hold the phone against a slope — its top edge along the incline — and press start to read the angle, grade and roof pitch.';
     renderLive();
   }

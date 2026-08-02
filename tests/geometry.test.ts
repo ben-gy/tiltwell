@@ -129,6 +129,52 @@ describe('applyCalibration', () => {
   });
 });
 
+describe('near-vertical (plumb) poses', () => {
+  // A phone stood upright has g.z ≈ 0. Two poses a hair either side of plumb are
+  // physically almost identical and must read almost identically — otherwise
+  // Calibrate stores a meaningless zero and the reading leaps.
+  const justBehindPlumb = { x: 0.02, y: -0.999, z: -0.03 };
+  const justPastPlumb = { x: 0.02, y: -0.999, z: 0.03 };
+
+  it('the per-axis tilts do not flip as g.z crosses zero', () => {
+    const a = tiltFromGravity(justBehindPlumb);
+    const b = tiltFromGravity(justPastPlumb);
+    expect(Math.abs(a.tiltX - b.tiltX)).toBeLessThan(0.1);
+    expect(Math.abs(a.tiltY - b.tiltY)).toBeLessThan(0.1);
+  });
+
+  it('a zero taken upright holds for a near-identical pose', () => {
+    const raw = tiltFromGravity(justBehindPlumb);
+    const zeroed = applyCalibration(tiltFromGravity(justPastPlumb), {
+      x: raw.tiltX,
+      y: raw.tiltY,
+      angle: 0,
+    });
+    expect(zeroed.fromHorizontal).toBeLessThan(1);
+  });
+
+  it('a small tilt off plumb reads as a small angle once zeroed', () => {
+    const plumb = tiltFromGravity({ x: 0, y: -1, z: 0 });
+    const cal = { x: plumb.tiltX, y: plumb.tiltY, angle: 0 };
+    // Leaned 2° out of the wall plane.
+    const leaned = applyCalibration(
+      tiltFromGravity({ x: 0, y: -Math.cos(2 * (Math.PI / 180)), z: -Math.sin(2 * (Math.PI / 180)) }),
+      cal,
+    );
+    expect(leaned.fromHorizontal).toBeCloseTo(2, 1);
+  });
+});
+
+describe('applyCalibration bounds', () => {
+  it('never reports more than 90° from horizontal', () => {
+    const t = applyCalibration(
+      { tiltX: 80, tiltY: -80, fromHorizontal: 0, longAxisFromHorizontal: 0 },
+      NO_CALIBRATION,
+    );
+    expect(t.fromHorizontal).toBe(90);
+  });
+});
+
 describe('photo geometry', () => {
   it('horizontal line → 0°', () => {
     expect(lineAngleFromHorizontal({ x: 0, y: 0 }, { x: 10, y: 0 })).toBeCloseTo(0);
