@@ -46,6 +46,10 @@ describe('formatGrade', () => {
   it('non-finite → em dash', () => {
     expect(formatGrade(NaN)).toBe('—');
   });
+  it('a tan blow-up near vertical → em dash, never a 21-digit string', () => {
+    expect(formatGrade(Math.tan((89.999 * Math.PI) / 180) * 100)).toBe('—');
+    expect(formatGrade(Math.tan((90 * Math.PI) / 180) * 100)).toBe('—');
+  });
 });
 
 describe('describeLevel', () => {

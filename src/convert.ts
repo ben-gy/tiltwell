@@ -13,6 +13,20 @@
 const DEG = 180 / Math.PI;
 const RAD = Math.PI / 180;
 
+/**
+ * The steepest angle the tan-based conversions still mean anything at. Past it
+ * they diverge — a phone a hair off plumb already gives a six-figure grade and
+ * an eighteen-digit roof pitch, which no fixed-width readout can hold. The
+ * photo protractor already refuses to convert near vertical; this is the same
+ * guard for the live sensor.
+ */
+export const MAX_CONV_DEG = 85;
+
+/** Whether a slope is shallow enough for grade/pitch/ratio to be meaningful. */
+export function isConvertible(deg: number): boolean {
+  return Number.isFinite(deg) && Math.abs(deg) <= MAX_CONV_DEG;
+}
+
 /** Percent grade (rise/run × 100) from an angle. 45° → 100 %. */
 export function degToGrade(deg: number): number {
   return Math.tan(deg * RAD) * 100;
@@ -30,6 +44,7 @@ export function degToRoofRise(deg: number): number {
 
 /** A roof-pitch label like "5:12", rounded to the nearest common increment. */
 export function roofPitchLabel(deg: number): string {
+  if (!isConvertible(deg)) return '—';
   const rise = degToRoofRise(deg);
   // Roofs are quoted in whole or half units of rise per 12.
   const rounded = Math.round(rise * 2) / 2;
@@ -48,6 +63,7 @@ export function degToRunRatio(deg: number): number {
 
 /** A "1:n" ratio label. */
 export function ratioLabel(deg: number): string {
+  if (!isConvertible(deg)) return '—';
   const n = degToRunRatio(deg);
   if (!Number.isFinite(n)) return 'flat';
   return `1:${n >= 10 ? Math.round(n) : n.toFixed(1)}`;

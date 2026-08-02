@@ -33,7 +33,7 @@ import {
   applyCalibration,
   NO_CALIBRATION,
 } from './geometry';
-import { degToGrade, roofPitchLabel, ratioLabel, rampVerdict } from './convert';
+import { degToGrade, roofPitchLabel, ratioLabel, rampVerdict, isConvertible } from './convert';
 import { formatDeg, formatSignedDeg, formatGrade, describeLevel, summaryLine, formatClock } from './format';
 import { drawBubble, drawDial, renderReportCard } from './measure';
 import { PhotoProtractor } from './photo';
@@ -259,11 +259,12 @@ function renderLive(): void {
 }
 
 function setConversions(angle: number | null): void {
-  if (angle === null) {
+  if (angle === null || !isConvertible(angle)) {
     refs.convGrade.textContent = '—';
     refs.convPitch.textContent = '—';
     refs.convRatio.textContent = '—';
-    refs.rampVerdict.textContent = '';
+    refs.rampVerdict.textContent = angle === null ? '' : 'Too steep for a grade, roof pitch or ramp ratio.';
+    refs.rampVerdict.dataset.level = 'steep';
     return;
   }
   refs.convGrade.textContent = formatGrade(degToGrade(angle));

@@ -242,6 +242,7 @@ a:hover {
   align-items: baseline;
   justify-content: center;
   gap: 10px;
+  min-height: 1em;
 }
 .readout-main {
   font-family: var(--font-mono);
@@ -251,6 +252,10 @@ a:hover {
   color: var(--signal);
   line-height: 1;
   text-shadow: 0 0 30px rgba(111, 226, 87, 0.25);
+  /* The live value is redrawn 30×/s: reserve the widest reading ("90.0°") and
+     use tabular figures so the headline and the LIVE pill never slide about. */
+  min-width: 5ch;
+  font-variant-numeric: tabular-nums;
 }
 .live-tag {
   font-size: 0.62rem;
@@ -272,6 +277,7 @@ a:hover {
   margin-top: 10px;
   display: inline-block;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.9rem;
   font-weight: 600;
   padding: 4px 12px;
@@ -291,9 +297,11 @@ a:hover {
 .readout-sub {
   margin-top: 8px;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.9rem;
   color: var(--text-tertiary);
   min-height: 1em;
+  white-space: nowrap;
 }
 
 .gauge-wrap {
@@ -311,7 +319,10 @@ a:hover {
 
 .conv-strip {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* minmax(0, …), not a bare 1fr: a bare 1fr still grows to its content, so a
+     long value used to widen its column, re-wrap that tile's label and change
+     the height of the whole row on the next reading. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-top: 16px;
 }
@@ -333,16 +344,24 @@ a:hover {
   display: block;
   margin-top: 4px;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 1.1rem;
   font-weight: 600;
   color: var(--text-primary);
+  /* One line, always — a wrapped value would grow the whole tile row and shove
+     the controls below it down the page on the next tick. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ramp-verdict {
   margin: 12px 0 0;
   text-align: center;
   font-size: 0.8rem;
   color: var(--text-tertiary);
-  min-height: 1em;
+  /* Reserve the tallest verdict (2 lines at 1.55 line-height) so the sentence
+     swapping as the angle drifts cannot move the buttons underneath it. */
+  min-height: 3.1em;
 }
 .ramp-verdict[data-level='max'],
 .ramp-verdict[data-level='steep'] {
@@ -574,6 +593,7 @@ a:hover {
 }
 .cap-angle {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--signal);
@@ -912,8 +932,18 @@ a:hover {
     flex: 1 1 auto;
     justify-content: center;
   }
+  .conv-tile {
+    /* Buy back the few pixels the longest value ("100.5:12") needs, so it is
+       read in full rather than ellipsised. */
+    padding: 10px 8px;
+  }
   .conv-val {
     font-size: 1rem;
+  }
+  .ramp-verdict {
+    /* On a phone the verdict runs to three lines, and which verdict is showing
+       flips as the angle drifts — reserve the tallest so nothing below moves. */
+    min-height: 4.65em;
   }
 }
 
