@@ -168,6 +168,24 @@ export function angleAtVertex(a: Point, vertex: Point, b: Point): number {
 }
 
 /**
+ * Index of the point closest to `target`, or null if the nearest is further away
+ * than `maxDist`. Ties go to the LAST point, so the one drawn on top (and the one
+ * just placed) is the one a finger grabs when points overlap.
+ */
+export function nearestPoint(points: Point[], target: Point, maxDist: number): number | null {
+  let best: number | null = null;
+  let bestDist = Infinity;
+  points.forEach((p, i) => {
+    const d = Math.hypot(p.x - target.x, p.y - target.y);
+    if (d <= maxDist && d <= bestDist) {
+      best = i;
+      bestDist = d;
+    }
+  });
+  return best;
+}
+
+/**
  * Measure an angle from a list of clicked points:
  *  - 2 points → inclination of the line from horizontal (a slope).
  *  - 3+ points → the interior angle at the middle vertex.

@@ -499,10 +499,36 @@ refs.sampleBtn.addEventListener('click', (e) => {
   void loadSample();
 });
 
+// Press near an existing point to drag it, anywhere else to place a new one.
+// Pointer capture keeps the drag tracking if the finger leaves the canvas.
 refs.photoCanvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  protractor.addPointFromClient(e.clientX, e.clientY);
+  if (protractor.grabOrAdd(e.clientX, e.clientY, e.pointerId)) {
+    refs.photoCanvas.setPointerCapture(e.pointerId);
+    refs.photoCanvas.classList.add('dragging');
+  }
   updatePhotoReadout();
+});
+refs.photoCanvas.addEventListener('pointermove', (e) => {
+  if (protractor.dragging) {
+    // Only the finger that grabbed the point moves it — every move is tagged
+    // with its pointer id so a second one cannot drive the drag.
+    protractor.dragTo(e.clientX, e.clientY, e.pointerId);
+    updatePhotoReadout();
+    return;
+  }
+  // Desktop affordance: a grab cursor when the pointer is over a point.
+  refs.photoCanvas.classList.toggle('over-point', protractor.isOverPoint(e.clientX, e.clientY));
+});
+const endPhotoDrag = (e: PointerEvent): void => {
+  protractor.endDrag(e.pointerId);
+  if (!protractor.dragging) refs.photoCanvas.classList.remove('dragging');
+};
+refs.photoCanvas.addEventListener('pointerup', endPhotoDrag);
+refs.photoCanvas.addEventListener('pointercancel', endPhotoDrag);
+// The grab cursor would otherwise stick once the mouse has left the canvas.
+refs.photoCanvas.addEventListener('pointerleave', () => {
+  refs.photoCanvas.classList.remove('over-point');
 });
 refs.photoUndoBtn.addEventListener('click', () => {
   protractor.undo();
@@ -586,6 +612,9 @@ async function loadPhoto(file: File): Promise<void> {
     refs.photoHint.hidden = false;
     document.getElementById('photo-controls')!.hidden = false;
     refs.photoShareBtn.hidden = !('share' in navigator && 'canShare' in navigator);
+    // load() drew while the stage was still hidden, so the canvas holds a
+    // zero-size bitmap the browser is stretching. Redraw now it has a real size.
+    protractor.draw();
     updatePhotoReadout();
     log.photo('Photo loaded — tap points to measure.', 'ok');
   } catch (err) {
