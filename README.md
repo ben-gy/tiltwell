@@ -49,7 +49,7 @@ uploaded.
 - **`DeviceOrientationEvent.requestPermission()`** — the iOS 13+ tap-gated permission.
 - **Screen Orientation API** — compensate tilt when the phone rotates.
 - **Canvas 2D + devicePixelRatio** — bubble level, angle dial, photo protractor, report card.
-- **Pointer Events** — dropping points on the photo protractor.
+- **Pointer Events** (+ pointer capture) — dropping points on the photo protractor, and dragging one to fine-tune it.
 - **File System Access / `<a download>`** — save the CSV, report and annotated photo.
 - **Web Share API (level 2)** + **Clipboard API** — share/copy the report card or
   the annotated photo (the only route to the Photos app on iOS).

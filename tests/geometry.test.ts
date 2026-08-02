@@ -14,6 +14,7 @@ import {
   lineAngleFromHorizontal,
   angleAtVertex,
   measurePoints,
+  nearestPoint,
   NO_CALIBRATION,
 } from '../src/geometry';
 
@@ -197,6 +198,38 @@ describe('photo geometry', () => {
   });
   it('angleAtVertex: coincident points → 0', () => {
     expect(angleAtVertex({ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 1 })).toBe(0);
+  });
+});
+
+describe('nearestPoint', () => {
+  const pts = [
+    { x: 0, y: 0 },
+    { x: 100, y: 0 },
+    { x: 100, y: 100 },
+  ];
+
+  it('finds nothing in an empty list', () => {
+    expect(nearestPoint([], { x: 0, y: 0 }, 22)).toBeNull();
+  });
+  it('grabs the point under an exact hit', () => {
+    expect(nearestPoint(pts, { x: 100, y: 0 }, 22)).toBe(1);
+  });
+  it('grabs a point a fingertip away', () => {
+    expect(nearestPoint(pts, { x: 112, y: 12 }, 22)).toBe(1);
+  });
+  it('grabs nothing beyond the radius', () => {
+    expect(nearestPoint(pts, { x: 50, y: 50 }, 22)).toBeNull();
+  });
+  it('includes a point exactly on the radius', () => {
+    expect(nearestPoint(pts, { x: 22, y: 0 }, 22)).toBe(0);
+    expect(nearestPoint(pts, { x: 22.5, y: 0 }, 22)).toBeNull();
+  });
+  it('picks the closest when two are within reach', () => {
+    expect(nearestPoint([{ x: 0, y: 0 }, { x: 20, y: 0 }], { x: 6, y: 0 }, 22)).toBe(0);
+    expect(nearestPoint([{ x: 0, y: 0 }, { x: 20, y: 0 }], { x: 14, y: 0 }, 22)).toBe(1);
+  });
+  it('breaks a tie towards the point drawn on top', () => {
+    expect(nearestPoint([{ x: 0, y: 0 }, { x: 0, y: 0 }], { x: 0, y: 0 }, 22)).toBe(1);
   });
 });
 

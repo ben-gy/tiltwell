@@ -159,6 +159,7 @@ export function renderApp(root: HTMLElement): AppRefs {
         <p class="photo-readout" id="photo-readout" hidden></p>
         <p class="photo-hint" id="photo-hint" hidden>
           Tap two points for a slope from horizontal, or three points for the angle at the middle one.
+          Drag a point to fine-tune exactly where it sits.
         </p>
         <div class="controls photo-controls" id="photo-controls" hidden>
           <button type="button" class="btn btn-small" id="photo-undo">Undo point</button>
