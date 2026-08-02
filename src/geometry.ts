@@ -102,8 +102,13 @@ export function tiltFromGravity(gravity: Vec3): Tilt {
   const g = normalizeGravity(gravity);
   return {
     fromHorizontal: Math.acos(clamp(Math.abs(g.z), 0, 1)) * DEG,
-    tiltX: Math.atan2(g.x, -g.z) * DEG,
-    tiltY: Math.atan2(g.y, -g.z) * DEG,
+    // Each axis is measured against the magnitude of the other two, not against
+    // -g.z alone. A shared -g.z denominator is singular when the screen is
+    // vertical (g.z → 0), so a phone stood upright against a wall flipped tiltX
+    // by 100°+ on a hair's movement and Calibrate stored a meaningless zero.
+    // For the near-flat case this is identical to atan2(g.x, -g.z).
+    tiltX: Math.atan2(g.x, Math.hypot(g.y, g.z)) * DEG,
+    tiltY: Math.atan2(g.y, Math.hypot(g.x, g.z)) * DEG,
     longAxisFromHorizontal: Math.asin(clamp(Math.abs(g.y), 0, 1)) * DEG,
   };
 }
@@ -132,7 +137,9 @@ export function applyCalibration(t: Tilt, cal: Calibration): Tilt {
     tiltY,
     // Recompute the overall tilt from the calibrated per-axis components so the
     // headline number agrees with the bubble after zeroing.
-    fromHorizontal: clamp(Math.hypot(tiltX, tiltY), 0, 180),
+    // A tilt from horizontal cannot exceed 90°; letting it reach 180° produced
+    // negative grades and roof pitches on the far side of plumb.
+    fromHorizontal: clamp(Math.hypot(tiltX, tiltY), 0, 90),
     longAxisFromHorizontal: clamp(t.longAxisFromHorizontal - cal.angle, -90, 90),
   };
 }
