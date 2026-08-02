@@ -6,8 +6,9 @@
  * The photo protractor — the first-class path for a desktop with no orientation
  * sensor, and the honest fallback when the sensor is denied. Load a photo, tap
  * points, and read the angle: two points give a slope from horizontal, three
- * give the angle at the middle vertex. Exports an annotated PNG at full
- * resolution. The angle maths itself lives in geometry.ts (pure, tested).
+ * give the angle at the middle vertex. Exports the annotated photo at full
+ * resolution as a PNG or a JPEG (the latter feeds the PDF export). The angle
+ * maths itself lives in geometry.ts (pure, tested).
  */
 
 import type { Point } from './geometry';
@@ -121,8 +122,26 @@ export class PhotoProtractor {
     paintOverlay(ctx, (p) => ({ x: ox + p.x * scale, y: oy + p.y * scale }), this.points, this.measurement(), 1);
   }
 
+  /** The natural pixel size of the loaded photo, for laying out an export. */
+  imageSize(): { w: number; h: number } | null {
+    return this.img ? { w: this.img.naturalWidth, h: this.img.naturalHeight } : null;
+  }
+
   /** Render the annotated photo at full resolution and return a PNG blob. */
   async toPng(): Promise<Blob | null> {
+    return await this.render('image/png');
+  }
+
+  /**
+   * The same render as a JPEG — what the PDF export embeds, because a JPEG goes
+   * into a PDF verbatim with /DCTDecode and needs no compression code.
+   */
+  async toJpeg(quality = 0.92): Promise<Blob | null> {
+    return await this.render('image/jpeg', quality);
+  }
+
+  /** Draw the photo + overlay off-screen at natural size and encode it. */
+  private async render(type: string, quality?: number): Promise<Blob | null> {
     if (!this.img) return null;
     const iw = this.img.naturalWidth;
     const ih = this.img.naturalHeight;
@@ -130,11 +149,14 @@ export class PhotoProtractor {
     canvas.width = iw;
     canvas.height = ih;
     const ctx = canvas.getContext('2d')!;
+    // JPEG has no alpha, so lay the photo on an opaque base first.
+    ctx.fillStyle = INK;
+    ctx.fillRect(0, 0, iw, ih);
     ctx.drawImage(this.img, 0, 0, iw, ih);
     const uiScale = Math.max(1, Math.min(iw, ih) / 320);
     paintOverlay(ctx, (p) => p, this.points, this.measurement(), uiScale);
     return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png');
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), type, quality);
     });
   }
 }

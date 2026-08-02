@@ -45,6 +45,8 @@ export interface AppRefs {
   photoClearBtn: HTMLButtonElement;
   photoCaptureBtn: HTMLButtonElement;
   photoPngBtn: HTMLButtonElement;
+  photoPdfBtn: HTMLButtonElement;
+  photoShareBtn: HTMLButtonElement;
   photoReadout: HTMLElement;
   photoHint: HTMLElement;
   // Captures
@@ -163,6 +165,8 @@ export function renderApp(root: HTMLElement): AppRefs {
           <button type="button" class="btn btn-small" id="photo-clear">Clear points</button>
           <button type="button" class="btn btn-record btn-small" id="photo-capture">${ICON.capture}<span>Capture angle</span></button>
           <button type="button" class="btn btn-small" id="photo-png">Save annotated PNG</button>
+          <button type="button" class="btn btn-small" id="photo-pdf">Save annotated PDF</button>
+          <button type="button" class="btn btn-small" id="photo-share" hidden>Share photo</button>
         </div>
       </section>
 
@@ -228,6 +232,8 @@ export function renderApp(root: HTMLElement): AppRefs {
     photoClearBtn: $<HTMLButtonElement>('photo-clear'),
     photoCaptureBtn: $<HTMLButtonElement>('photo-capture'),
     photoPngBtn: $<HTMLButtonElement>('photo-png'),
+    photoPdfBtn: $<HTMLButtonElement>('photo-pdf'),
+    photoShareBtn: $<HTMLButtonElement>('photo-share'),
     photoReadout: $('photo-readout'),
     photoHint: $('photo-hint'),
     captureList: $('capture-list'),
@@ -292,7 +298,7 @@ const MODALS: Record<string, { title: string; body: string }> = {
         <li>Loading the page is an ordinary web request: GitHub Pages (the host) sees your IP and browser, as
           any website does.</li>
         <li>An angle is not personal data on its own, but if you export a CSV, report image or annotated photo
-          and then send it somewhere, that is on you — Tiltwell just makes the file.</li>
+          (PNG or PDF) and then send it somewhere, that is on you — Tiltwell just makes the file.</li>
       </ul>
       <h3>Trust surface</h3>
       <ul>

@@ -39,6 +39,7 @@ import { drawBubble, drawDial, renderReportCard } from './measure';
 import { PhotoProtractor } from './photo';
 import type { Measurement, MeasureMode } from './types';
 import { toCsv } from './csv';
+import { buildPdfBytes } from './pdf';
 
 const TOL = 0.4; // degrees within which a surface reads "level"
 // v2: tiltX/tiltY changed meaning when the near-vertical singularity was fixed,
@@ -398,13 +399,41 @@ function stamp(): string {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
+/** The same moment, readable, for the face of an export. */
+function dateStamp(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${formatClock(d.getTime())}`;
+}
+
+// The anchor is put in the document before it is clicked: a detached <a download>
+// is unreliable in Safari, which is where most people meet this tool.
 function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/** Hand a file to the OS share sheet — on iOS the only route to Photos/Files. */
+async function shareFile(file: File, title: string): Promise<boolean> {
+  try {
+    if (!navigator.canShare?.({ files: [file] })) {
+      showToast('Sharing not supported here.');
+      return false;
+    }
+    await navigator.share({ files: [file], title });
+    return true;
+  } catch {
+    /* user cancelled */
+    return false;
+  }
 }
 
 async function getReportPng(): Promise<Blob | null> {
@@ -493,6 +522,52 @@ refs.photoPngBtn.addEventListener('click', async () => {
     showToast('Load a photo first.');
   }
 });
+refs.photoPdfBtn.addEventListener('click', async () => {
+  const pdf = await getPhotoPdf();
+  if (pdf) {
+    downloadBlob(pdf, `tiltwell-photo-${stamp()}.pdf`);
+    log.export('Annotated photo PDF downloaded.', 'ok');
+  } else {
+    showToast('Load a photo first.');
+  }
+});
+refs.photoShareBtn.addEventListener('click', async () => {
+  const png = await protractor.toPng();
+  if (!png) {
+    showToast('Load a photo first.');
+    return;
+  }
+  const file = new File([png], `tiltwell-photo-${stamp()}.png`, { type: 'image/png' });
+  if (await shareFile(file, 'Tiltwell annotated photo')) {
+    log.export('Shared the annotated photo.', 'ok');
+  }
+});
+
+/**
+ * The annotated photo as a one-page PDF: the same full-resolution render the PNG
+ * export uses, as a JPEG embedded verbatim, plus the reading written as text.
+ */
+async function getPhotoPdf(): Promise<Blob | null> {
+  const size = protractor.imageSize();
+  if (!size) return null;
+  const jpeg = await protractor.toJpeg();
+  if (!jpeg) return null;
+  const lines = [protractor.measurement() ? photoReadoutText() : 'No points marked yet.', `Measured ${dateStamp()}`];
+  try {
+    const bytes = buildPdfBytes({
+      jpeg: new Uint8Array(await jpeg.arrayBuffer()),
+      imgW: size.w,
+      imgH: size.h,
+      title: 'Tiltwell — annotated photo',
+      lines,
+      footer: 'Measured on-device with tiltwell.benrichardson.dev. Nothing was uploaded.',
+    });
+    return new Blob([bytes], { type: 'application/pdf' });
+  } catch {
+    log.export('Could not build the PDF.', 'err');
+    return null;
+  }
+}
 
 async function loadPhoto(file: File): Promise<void> {
   if (!file.type.startsWith('image/')) {
@@ -510,6 +585,7 @@ async function loadPhoto(file: File): Promise<void> {
     refs.photoReadout.hidden = false;
     refs.photoHint.hidden = false;
     document.getElementById('photo-controls')!.hidden = false;
+    refs.photoShareBtn.hidden = !('share' in navigator && 'canShare' in navigator);
     updatePhotoReadout();
     log.photo('Photo loaded — tap points to measure.', 'ok');
   } catch (err) {
@@ -533,19 +609,24 @@ async function loadSample(): Promise<void> {
   }
 }
 
-function updatePhotoReadout(): void {
+// One source of truth for the photo reading — shown on screen and written into
+// the PDF export, so the file says exactly what the user was looking at.
+function photoReadoutText(): string {
   const info = protractor.measurement();
   if (!info) {
-    refs.photoReadout.textContent = protractor.pointCount === 1 ? 'One point — tap another.' : 'Tap points on the photo.';
-    return;
+    return protractor.pointCount === 1 ? 'One point — tap another.' : 'Tap points on the photo.';
   }
   if (info.kind === 'slope' && info.angle <= 89.9) {
-    refs.photoReadout.textContent = `Slope ${formatDeg(info.angle)} · ${formatGrade(degToGrade(info.angle))} · ${roofPitchLabel(info.angle)} · ${ratioLabel(info.angle)}`;
-  } else if (info.kind === 'slope') {
-    refs.photoReadout.textContent = `Slope ${formatDeg(info.angle)} (near vertical)`;
-  } else {
-    refs.photoReadout.textContent = `Angle ${formatDeg(info.angle)} at the vertex`;
+    return `Slope ${formatDeg(info.angle)} · ${formatGrade(degToGrade(info.angle))} · ${roofPitchLabel(info.angle)} · ${ratioLabel(info.angle)}`;
   }
+  if (info.kind === 'slope') {
+    return `Slope ${formatDeg(info.angle)} (near vertical)`;
+  }
+  return `Angle ${formatDeg(info.angle)} at the vertex`;
+}
+
+function updatePhotoReadout(): void {
+  refs.photoReadout.textContent = photoReadoutText();
 }
 
 // Captures exports
@@ -584,15 +665,8 @@ refs.sharePngBtn.addEventListener('click', async () => {
   const png = await getReportPng();
   if (!png) return;
   const file = new File([png], `tiltwell-${stamp()}.png`, { type: 'image/png' });
-  try {
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Tiltwell measurements' });
-      log.export('Shared the report image.', 'ok');
-    } else {
-      showToast('Sharing not supported here.');
-    }
-  } catch {
-    /* user cancelled */
+  if (await shareFile(file, 'Tiltwell measurements')) {
+    log.export('Shared the report image.', 'ok');
   }
 });
 refs.copySummaryBtn.addEventListener('click', async () => {
